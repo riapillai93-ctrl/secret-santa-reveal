@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Secret Santa Reveal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --ink:#10281f; --muted:#5c7168; --line:#d3ddd8;
+  --pine:#1d5a47; --berry:#b81d3f; --gold:#d9a53a; --gold-ink:#3b2a05;
+  --right:#1d7a55; --wrong:#b81d3f; --chip:#eaf0ed;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c211a; --surface:#133127; --ink:#eef5f1; --muted:#9bb3a8; --line:#25493c;
+    --pine:#3fae8a; --berry:#ef5a7a; --gold:#e8b94c; --gold-ink:#2b1e03;
+    --right:#4cc596; --wrong:#ef5a7a; --chip:#1a3d31; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c211a; --surface:#133127; --ink:#eef5f1; --muted:#9bb3a8; --line:#25493c;
+  --pine:#3fae8a; --berry:#ef5a7a; --gold:#e8b94c; --gold-ink:#2b1e03;
+  --right:#4cc596; --wrong:#ef5a7a; --chip:#1a3d31; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(1.6rem,5vw,2.3rem);font-weight:800;margin:8px 0 2px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 18px}
+.stats{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-weight:600}
+.stats span{color:var(--muted);font-weight:400}
+.track{display:grid;grid-template-columns:repeat(34,1fr);gap:3px;margin-bottom:22px}
+.track i{height:12px;border-radius:3px;background:var(--line);transition:background .25s}
+.track i.right{background:var(--right)}
+.track i.wrong{background:var(--wrong)}
+.track i.now{background:var(--gold);outline:2px solid var(--gold);outline-offset:1px}
+@media (max-width:520px){.track{grid-template-columns:repeat(17,1fr);row-gap:4px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 20px}
+.tag{position:relative;background:var(--gold);color:var(--gold-ink);border-radius:6px 16px 16px 6px;padding:14px 20px 14px 46px;margin:0 0 20px;clip-path:polygon(0 50%,22px 0,100% 0,100% 100%,22px 100%)}
+.tag::before{content:"";position:absolute;left:20px;top:50%;width:11px;height:11px;margin-top:-5px;border-radius:50%;background:var(--surface)}
+.tag small{display:block;font-size:.85rem;opacity:.8}
+.tag b{display:block;font-size:clamp(1.5rem,6vw,2.1rem);font-weight:800;letter-spacing:-.02em;line-height:1.15;word-break:break-word}
+.bulbs{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.bulb{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8aa3,var(--berry) 60%);box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--berry);transition:all .3s}
+.bulb.used{background:var(--chip);box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--line);position:relative}
+.bulb.used::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.8rem}
+.bulbs strong{margin-left:6px}
+label.s{display:block;font-weight:600;margin-bottom:6px}
+input[type=search]{width:100%;font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
+input[type=search]:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.names{display:flex;flex-wrap:wrap;gap:8px;max-height:300px;overflow-y:auto;padding:2px}
+.chip{font:inherit;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;transition:transform .12s}
+.chip:hover:not(:disabled){transform:translateY(-1px);border-color:var(--pine)}
+.chip:disabled{cursor:not-allowed;opacity:.55}
+.chip.miss{text-decoration:line-through;color:var(--wrong);border-color:var(--wrong);opacity:.8}
+.chip.hit{background:var(--right);color:#fff;border-color:var(--right);opacity:1}
+.chip.answer{border:2px solid var(--gold);opacity:1}
+.chip[hidden]{display:none}
+.reveal{text-align:center;padding:10px 0 4px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.reveal p{margin:0;color:var(--muted)}
+.reveal .big{font-size:clamp(1.8rem,8vw,2.8rem);font-weight:800;letter-spacing:-.02em;margin:6px 0;line-height:1.1;word-break:break-word}
+.reveal.ok .big{color:var(--right)}
+.reveal.no .big{color:var(--berry)}
+.actions{display:flex;justify-content:center;margin-top:18px}
+.next{font:inherit;font-weight:700;font-size:1.05rem;padding:13px 26px;border-radius:14px;border:0;cursor:pointer;color:#fff}
+.next.ok{background:var(--right)}
+.next.no{background:var(--berry)}
+.next:hover{filter:brightness(1.08)}
+.status{margin:12px 0 0;min-height:1.4em;color:var(--muted);font-size:.95rem}
+.end{text-align:center}
+.end .big{font-size:3rem;font-weight:800;margin:6px 0}
+.end ul{list-style:none;padding:0;margin:14px auto;max-width:420px;text-align:left}
+.end li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Secret Santa reveal</h1>
+  <p class="sub">Guess who each person is buying for. You get three guesses per person.</p>
+
+  <div class="stats"><div id="pos">Person 1 of 34</div><span id="score">0 correct</span></div>
+  <div class="track" id="track" aria-label="Progress for all 34 participants"></div>
+
+  <section class="card" id="game">
+    <div class="tag"><small>Who is this Secret Santa buying for?</small><b id="giver"></b></div>
+    <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+    <div id="play">
+      <label class="s" for="q">Pick a name</label>
+      <input type="search" id="q" placeholder="Search names" autocomplete="off">
+      <div class="names" id="names"></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+    <div id="result" class="hidden"></div>
+  </section>
+
+  <section class="card end hidden" id="end"></section>
+</main>
+
+<script>
+const PAIRS=[
+["Ellen Stubbe","Aurelie"],["Aleksander","Anna Kuom"],["Nigel Schijven","Juliette Köller"],["cedric","Alice Bogue"],
+["Silia Papanikolaou","cedric"],["Qingqing Mao","Louise Blanchart"],["Electra Moutsouri","Louis Burnett"],["Aurelie","Carlos Stefano"],
+["Ornela","Chenchen Wang"],["Jiayu","Noé Méry"],["Alice Bogue","Wei Zhang"],["Juliette Köller","Jiayu"],
+["Alex","Amélie Mullesch"],["Anna Kuom","Silia Papanikolaou"],["Jade Cornillot-Appavou","Aleksander"],["Julia","Mateusz"],
+["Nina","Malek Sayadi"],["Emory","Alex"],["Julian Mydlil","Maria Marangoni"],["Louis Burnett","Emory"],
+["Malek Sayadi","Julian Mydlil"],["Louise Blanchart","Ornela"],["Maria Marangoni","Hannah Rieger"],["Carlos Stefano","Julia"],
+["Beatriz Martins","Jade Cornillot-Appavou"],["Lakshmi Neithilath","Qingqing Mao"],["Wei Zhang","Nina"],["Redona Tafaj","Nigel Schijven"],
+["Noé Méry","Ellen Stubbe"],["Mateusz","Younes Möser"],["Chenchen Wang","Lakshmi Neithilath"],["Amélie Mullesch","Redona Tafaj"],
+["Hannah Rieger","Beatriz Martins"],["Younes Möser","Electra Moutsouri"]
+];
+const MAX=3;
+const $=id=>document.getElementById(id);
+const ALL=PAIRS.map(p=>p[0]).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
+let order,i,guesses,done,results;
+
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
+
+function start(){
+  order=shuffle(PAIRS);i=0;results=[];
+  $("end").classList.add("hidden");$("game").classList.remove("hidden");
+  loadPerson();
+}
+
+function loadPerson(){
+  guesses=[];done=false;
+  $("giver").textContent=order[i][0];
+  $("q").value="";
+  $("play").classList.remove("hidden");
+  $("result").classList.add("hidden");$("result").innerHTML="";
+  $("status").textContent="";
+  renderAll();
+  $("q").focus({preventScroll:true});
+}
+
+function renderAll(){renderTrack();renderBulbs();renderNames();
+  const c=results.filter(r=>r.ok).length;
+  $("pos").textContent="Person "+(i+1)+" of "+order.length;
+  $("score").textContent=c+" correct";
+}
+
+function renderTrack(){
+  $("track").innerHTML=order.map((p,k)=>{
+    let cls="";
+    if(k<results.length)cls=results[k].ok?"right":"wrong";
+    else if(k===i)cls="now";
+    const t=k<results.length?p[0]+": "+(results[k].ok?"guessed":"revealed"):(k===i?"Current: "+p[0]:"Not played yet");
+    return '<i class="'+cls+'" title="'+t.replace(/"/g,"&quot;")+'"></i>';
+  }).join("");
+}
+
+function renderBulbs(){
+  const left=MAX-guesses.length;let h="";
+  for(let k=0;k<MAX;k++)h+='<span class="bulb'+(k<guesses.length?" used":"")+'"></span>';
+  h+='<strong>'+ (done?"Round over":left+(left===1?" guess left":" guesses left"))+'</strong>';
+  $("bulbs").innerHTML=h;
+  $("bulbs").setAttribute("aria-hidden","false");
+}
+
+function renderNames(){
+  const giver=order[i][0],ans=order[i][1],f=$("q").value.trim().toLowerCase();
+  const box=$("names");box.innerHTML="";
+  ALL.filter(n=>n!==giver).forEach(n=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="chip";b.textContent=n;
+    const used=guesses.includes(n);
+    if(used)b.classList.add(n===ans?"hit":"miss");
+    if(done&&n===ans)b.classList.add("answer");
+    b.disabled=used||done;
+    if(f&&!n.toLowerCase().includes(f))b.hidden=true;
+    b.addEventListener("click",()=>guess(n));
+    box.appendChild(b);
+  });
+}
+
+function guess(n){
+  if(done||guesses.includes(n))return;
+  const ans=order[i][1];
+  guesses.push(n);
+  if(n===ans){finish(true);return;}
+  if(guesses.length>=MAX){finish(false);return;}
+  const left=MAX-guesses.length;
+  $("status").textContent="Not "+n+". "+left+(left===1?" guess left.":" guesses left.");
+  renderAll();
+}
+
+function finish(ok){
+  done=true;
+  results.push({giver:order[i][0],recipient:order[i][1],ok:ok,tries:guesses.length});
+  const last=i===order.length-1;
+  const label=last?"See results":"Next person";
+  $("play").classList.add("hidden");
+  const r=$("result");r.classList.remove("hidden");
+  r.innerHTML='<div class="reveal '+(ok?"ok":"no")+'"><p>'+ (ok?"Correct on guess "+guesses.length+"! "+esc(order[i][0])+" is buying for":"Out of guesses. "+esc(order[i][0])+" is buying for")+'</p><div class="big">'+esc(order[i][1])+'</div></div>'
+   +'<div class="actions"><button class="next '+(ok?"ok":"no")+'" id="next">'+label+'</button></div>';
+  $("next").addEventListener("click",next);
+  $("next").focus({preventScroll:true});
+  renderTrackAfter();
+  renderBulbs();
+  $("score").textContent=results.filter(x=>x.ok).length+" correct";
+}
+
+function renderTrackAfter(){
+  $("track").innerHTML=order.map((p,k)=>{
+    const cls=k<results.length?(results[k].ok?"right":"wrong"):"";
+    const t=k<results.length?p[0]+": "+(results[k].ok?"guessed":"revealed"):"Not played yet";
+    return '<i class="'+cls+'" title="'+t.replace(/"/g,"&quot;")+'"></i>';
+  }).join("");
+}
+
+function next(){
+  if(i<order.length-1){i++;loadPerson();window.scrollTo({top:0,behavior:"smooth"});}
+  else showEnd();
+}
+
+function showEnd(){
+  const c=results.filter(r=>r.ok).length;
+  $("game").classList.add("hidden");
+  const e=$("end");e.classList.remove("hidden");
+  e.innerHTML='<p>All 34 revealed</p><div class="big">'+c+' of '+results.length+'</div><p>guessed correctly</p>'
+   +'<ul>'+results.map(r=>'<li><span>'+esc(r.giver)+' → '+esc(r.recipient)+'</span><span>'+ (r.ok?"✓ "+r.tries:"✕")+'</span></li>').join("")+'</ul>';
+  $("pos").textContent="Finished";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+$("q").addEventListener("input",renderNames);
+start();
+</script>
+</body>
+</html>
